@@ -626,6 +626,41 @@ class TestTypeAnnotations(TestCase):
             return None
         """)
 
+    def test_annotated_type_typing_import_alias(self):
+        self.flakes("""
+        from typing import Annotated as WithSchema
+
+        def f(x: WithSchema[int, 'hello']) -> None:
+            return None
+        """)
+
+    def test_annotated_typing_extensions_alias_keeps_forward_reference(self):
+        w = self.flakes("""
+        from typing_extensions import Annotated as WithSchema
+
+        def f(x: WithSchema['Missing', 'hello']) -> None:
+            return None
+        """, m.UndefinedName)
+        self.assertEqual(w.messages[0].message_args, ('Missing',))
+
+    def test_annotated_type_typing_alias_checks_metadata_expression(self):
+        w = self.flakes("""
+        from typing import Annotated as WithSchema
+
+        def f(x: WithSchema[int, missing_metadata]) -> None:
+            return None
+        """, m.UndefinedName)
+        self.assertEqual(w.messages[0].message_args, ('missing_metadata',))
+
+    def test_annotated_type_other_module_alias_not_typing(self):
+        w = self.flakes("""
+        from custom_module import Annotated as WithSchema
+
+        def f(x: WithSchema[int, 'forward_ref']) -> None:
+            return None
+        """, m.UndefinedName)
+        self.assertEqual(w.messages[0].message_args, ('forward_ref',))
+
     def test_annotated_type_typing_with_string_args_in_union(self):
         self.flakes("""
         from typing import Annotated, Union
