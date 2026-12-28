@@ -15,6 +15,30 @@ class Test(TestCase):
             m.MultiValueRepeatedKeyLiteral,
         )
 
+    def test_duplicate_keys_with_all_values_repeated(self):
+        self.flakes(
+            "{'yes': 1, 'yes': 1, 'yes': 2, 'yes': 2}",
+            m.MultiValueRepeatedKeyLiteral,
+            m.MultiValueRepeatedKeyLiteral,
+            m.MultiValueRepeatedKeyLiteral,
+            m.MultiValueRepeatedKeyLiteral,
+        )
+
+    def test_duplicate_variable_key_with_all_values_repeated(self):
+        self.flakes(
+            """
+            key = 'yes'
+            {key: 1, key: 2, key: 1, key: 2}
+            """,
+            m.MultiValueRepeatedKeyVariable,
+            m.MultiValueRepeatedKeyVariable,
+            m.MultiValueRepeatedKeyVariable,
+            m.MultiValueRepeatedKeyVariable,
+        )
+
+    def test_no_warning_for_many_equal_values(self):
+        self.flakes("{'yes': 1, 'yes': 1, 'yes': 1, 'yes': 1}")
+
     def test_duplicate_keys_bytes_vs_unicode_py3(self):
         self.flakes("{b'a': 1, u'a': 2}")
 
