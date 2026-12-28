@@ -2208,7 +2208,8 @@ class Checker:
 
         # If the name already exists in the scope, modify state of existing
         # binding.
-        if node.name in self.scope:
+        existing_definition = self.scope.get(node.name)
+        if existing_definition is not None:
             self.handleNodeStore(node)
 
         # 3.x: the name of the exception, which is not a Name node, but a
@@ -2221,6 +2222,12 @@ class Checker:
             prev_definition = self.scope.pop(node.name)
         except KeyError:
             prev_definition = None
+
+        # Keep an existing assignment's original source location for the
+        # unused-assignment diagnostic. The store above can replace it with
+        # an assignment whose source is the exception handler.
+        if isinstance(existing_definition, Assignment):
+            prev_definition = existing_definition
 
         self.handleNodeStore(node)
         self.handleChildren(node)

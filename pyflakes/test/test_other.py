@@ -1191,6 +1191,38 @@ class TestUnusedAssignment(TestCase):
     Tests for warning about unused assignments.
     """
 
+    def test_unused_assignment_before_used_exception_binding(self):
+        w = self.flakes("""
+        def foo():
+            exc = None
+            try:
+                print('foo')
+            except NameError as exc:
+                print(exc)
+        """, m.UnusedVariable)
+        self.assertEqual(w.messages[0].lineno, 3)
+
+    def test_unused_assignment_and_unused_exception_binding(self):
+        w = self.flakes("""
+        def foo():
+            exc = None
+            try:
+                print('foo')
+            except NameError as exc:
+                pass
+        """, m.UnusedVariable, m.UnusedVariable)
+        self.assertEqual(sorted(msg.lineno for msg in w.messages), [3, 6])
+
+    def test_used_assignment_before_unused_exception_binding(self):
+        self.flakes("""
+        def foo():
+            exc = None
+            try:
+                print(exc)
+            except NameError as exc:
+                pass
+        """, m.UnusedVariable)
+
     def test_unusedVariable(self):
         """
         Warn when a variable in a function is assigned a value that's never
