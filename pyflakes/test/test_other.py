@@ -241,6 +241,36 @@ class Test(TestCase):
             a = classmethod(a)
         ''')
 
+    def test_dunderClassPropertySetter(self):
+        self.flakes("""
+        class A:
+            @property
+            def __class__(self):
+                return int
+            @__class__.setter
+            def __class__(self, value):
+                raise NotImplementedError()
+        """)
+
+    def test_dunderClassBindingStillUnusedInMethod(self):
+        self.flakes("""
+        class A:
+            def __class__(self):
+                return __class__
+            def __class__(self):
+                return int
+        """, m.RedefinedWhileUnused)
+
+    def test_dunderClassBindingUsedInClassBody(self):
+        self.flakes("""
+        class A:
+            def __class__(self):
+                return int
+            reference = __class__
+            def __class__(self):
+                return str
+        """)
+
     def test_modernProperty(self):
         self.flakes("""
         class A:

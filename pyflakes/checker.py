@@ -1038,7 +1038,12 @@ class Checker:
                 func_depth += 1
 
             if isinstance(scope, ClassScope):
-                if name == '__class__':
+                if name == '__class__' and (
+                        scope is not self.scope or name not in scope
+                ):
+                    # A nested method can use the implicit class cell.
+                    # A directly accessed class-body binding must still be
+                    # marked used, e.g. in a property setter decorator.
                     return
                 elif can_access_class_vars is False:
                     # only generators used in a class scope can access the
